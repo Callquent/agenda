@@ -21,7 +21,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </Link>
           <nav>
             <Link href="/">Calendrier</Link>
-            <Link href="/applications">Applications liées</Link>
             <Link href="/notifications">Notifications</Link>
           </nav>
         </header>

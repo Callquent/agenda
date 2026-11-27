@@ -16,11 +16,75 @@ import { hubApps, hubUrl } from "./hub";
 //   path      chemin dans l'application pour ouvrir l'élément (ex. "/plantes/abc")
 // ---------------------------------------------------------------------------------------------
 
-export const PRESETS = [
-  { key: "plantes", name: "Mes plantes", appId: "plantes", match: "plante", color: "#3f8f5a", hint: "Arrosages, semis, levées" },
-  { key: "taches", name: "Tâches ménagères", appId: "taches", match: "tache", color: "#c47a2c", hint: "Tâches à refaire et tâches faites" },
-  { key: "candidatures", name: "Candidatures", appId: "suivi-candidatures", match: "candidat", color: "#7c3aed", hint: "Dates d'entretien" },
-] as const;
+// Les liens se choisissent dans Triviae (page « Liens ») : l'agenda les lit chez lui, voir syncLinksFromHub().
+
+/** Texte affiché pour un lien de l'agenda dans la page « Liens » de Triviae. */
+export const LINK_LABEL = "Dates affichées dans l'agenda";
+
+const FLAG = "linksFromHub";
+
+/** Vrai quand les liens viennent de Triviae (et non plus de la base de l'agenda). */
+export async function linksManagedByHub(): Promise<boolean> {
+  return !!(await prisma.setting.findUnique({ where: { key: FLAG } }));
+}
+
+const gl = globalThis as typeof globalThis & { __agendaLinksAt?: number };
+
+/**
+ * Aligne les applications liées de l'agenda sur celles choisies dans Triviae (page « Liens »).
+ * - Triviae injoignable : rien ne change (on garde les dernières applications connues).
+ * - Tant que Triviae ne connaît aucun lien pour l'agenda, les anciennes liaisons de la base sont conservées :
+ *   elles se reprennent dans Triviae (Liens > « Les reprendre dans Triviae »). Dès qu'un lien y existe, Triviae fait foi.
+ */
+export async function syncLinksFromHub(force = false): Promise<void> {
+  if (!force && Date.now() - (gl.__agendaLinksAt ?? 0) < 8_000) return;
+  gl.__agendaLinksAt = Date.now();
+  const hub = await hubUrl();
+  if (!hub) return;
+  let hubManaged = false;
+  let list: { provider: string; name: string; path: string; color: string }[];
+  try {
+    const id = process.env.TRIVIAE_APP_ID || "agenda";
+    const res = await fetch(`${hub}/hub/links/for/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(1500), cache: "no-store" });
+    if (!res.ok) return;
+    const json = (await res.json()) as { links?: unknown };
+    if (!Array.isArray(json.links)) return;
+    hubManaged = (json as { managed?: unknown }).managed === true;
+    list = json.links
+      .filter((l): l is Record<string, unknown> => !!l && typeof l === "object")
+      .filter((l) => typeof l.provider === "string" && typeof l.path === "string" && l.path.startsWith("/"))
+      .map((l) => ({
+        provider: String(l.provider),
+        name: String(l.name ?? l.provider).slice(0, 80),
+        path: String(l.path),
+        color: typeof l.color === "string" && /^#[0-9a-fA-F]{6}$/.test(l.color) ? l.color : "#3b82f6",
+      }));
+  } catch {
+    return;
+  }
+  const managed = await linksManagedByHub();
+  if (!managed && list.length === 0 && !hubManaged) return;
+  if (!managed) await prisma.setting.upsert({ where: { key: FLAG }, create: { key: FLAG, value: "1" }, update: { value: "1" } });
+
+  const existing = await prisma.source.findMany();
+  const kept = new Set<string>();
+  for (const l of list) {
+    const found = existing.find((s) => s.appId === l.provider && s.feedPath === l.path);
+    if (found) {
+      kept.add(found.id);
+      if (found.name !== l.name || found.color !== l.color) await prisma.source.update({ where: { id: found.id }, data: { name: l.name, color: l.color } });
+    } else {
+      const created = await prisma.source.create({ data: { name: l.name, appId: l.provider, feedPath: l.path, color: l.color } });
+      kept.add(created.id);
+    }
+  }
+  // liens retirés dans Triviae : leurs dates disparaissent de l'agenda
+  for (const s of existing) {
+    if (kept.has(s.id)) continue;
+    await prisma.source.delete({ where: { id: s.id } }).catch(() => undefined);
+    forgetSync(s.id);
+  }
+}
 
 /** Adresse où le serveur de l'agenda joint l'application (null = introuvable). */
 export async function sourceBase(src: Pick<Source, "appId" | "customUrl">): Promise<string | null> {
@@ -98,6 +162,7 @@ const TTL_MS = 60_000;
 
 /** Met à jour les applications liées pour la plage affichée (sauf si elles l'ont été il y a moins d'une minute). */
 export async function ensureSynced(from: string, to: string, force = false): Promise<void> {
+  await syncLinksFromHub(force);
   const sources = await prisma.source.findMany({ where: { enabled: true } });
   await Promise.all(
     sources.map(async (src) => {

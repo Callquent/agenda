@@ -1,18 +1,20 @@
 # Agenda (Next.js + Prisma + SQLite)
 
 Un agenda (vue **Semaine** par défaut, vue **Mois** en option, panneau « jour » toujours visible) qui **rassemble les dates de vos autres applications**. Quand on lie une application
-(Mes plantes, Tâches ménagères…), ses dates s'ajoutent à l'agenda et restent à jour ; quand on la délie,
+(Mes plantes, Tâches ménagères…) **dans Triviae**, ses dates s'ajoutent à l'agenda et restent à jour ; quand on retire le lien,
 elles disparaissent. On peut aussi y créer ses propres événements.
 
 ## Installer dans « Triviae »
 1. Importez `agenda.zip` (identifiant **agenda**), puis, **dans le même temps, réimportez `plantes.zip` et
    `taches.zip`** : ce sont vos applications avec un fichier de plus (`/api/agenda`). Leurs données sont conservées.
-2. Ouvrez l'agenda > **Applications liées** > **Lier une application**.
-   L'agenda retrouve tout seul « Triviae » (ports 8080 à 8089). Si le port est inhabituel, définissez `HUB_URL`.
+2. Ouvrez Triviae > **Liens** > **Lier des applications** : « Agenda reçoit des dates (agenda) de Mes plantes ».
+   Les anciennes liaisons de l'agenda se reprennent d'un clic (**Les reprendre dans Triviae**).
+   L'agenda lit ses liens chez Triviae (variables `HUB_URL` et `TRIVIAE_APP_ID`, fournies par Triviae ; à défaut il cherche sur les ports 8080 à 8089).
+   Si Triviae est injoignable, l'agenda garde les dernières applications connues.
 
 ## Page « Liens » de Triviae
-L'agenda expose `GET /api/liens` : la liste des applications qui lui fournissent leurs dates. L'onglet **Liens** de Triviae
-l'affiche (schéma animé et détail « reçoit des données de… »).
+Les liens se créent et se retirent dans l'onglet **Liens** de Triviae, qui affiche aussi le schéma animé et le détail.
+`GET /api/liens` ne sert plus qu'à la reprise des anciennes liaisons : une fois les liens dans Triviae, elle ne déclare plus rien.
 
 ## Lancer seul (développement)
     npm install
@@ -29,7 +31,7 @@ L'application ajoute une route `GET /api/agenda?from=YYYY-MM-DD&to=YYYY-MM-DD` q
                     "category": "Arrosage",    // facultatif
                     "path": "/plantes/abc" } ] }   // lien dans l'application, facultatif
 
-Puis, dans l'agenda : « Lier une application > Autre application » avec son identifiant (ou son adresse complète).
+Puis, dans Triviae > Liens > Lier des applications : « Agenda reçoit **des dates (agenda)** de <cette application> ».
 Exemples complets : `plantes/lib/agenda-feed.ts` et `taches/lib/agenda-feed.ts` (fonctions pures, testables).
 
 ## Événements répétés

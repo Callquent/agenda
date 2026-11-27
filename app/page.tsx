@@ -93,7 +93,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
 
       {failing.length > 0 && (
         <p className="panel err">
-          {failing.map((s) => s.name).join(", ")} : synchronisation impossible. <Link href="/applications">Voir le détail</Link>
+          {failing.map((s) => s.name).join(", ")} : synchronisation impossible. <a href="/liens">Voir les liens dans Triviae</a>
         </p>
       )}
 
@@ -173,7 +173,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
           {dayEvents.length === 0 ? <p className="muted empty-note">Journée libre.</p> : dayEvents.map((e) => <EventCard key={e.id} ev={e} />)}
           {sources.length === 0 && (
             <p className="panel muted">
-              Liez vos applications (plantes, tâches ménagères…) pour voir leurs dates ici. <Link href="/applications">Lier une application</Link>
+              Liez vos applications (plantes, tâches ménagères…) dans Triviae, page « Liens », pour voir leurs dates ici. <a href="/liens">Ouvrir les liens</a>
             </p>
           )}
         </aside>
