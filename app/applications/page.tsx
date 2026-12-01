@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { hubApps, hubUrl } from "@/lib/hub";
-import { PRESETS, publicBase } from "@/lib/sources";
-import LinkApp from "@/components/LinkApp";
+import { hubUrl } from "@/lib/hub";
+import { publicBase } from "@/lib/sources";
 import SourceCard from "@/components/SourceCard";
 
 export const dynamic = "force-dynamic";
@@ -16,9 +15,8 @@ const ago = (d: Date | null) => {
 };
 
 export default async function Applications() {
-  const [sources, apps, hub, counts] = await Promise.all([
+  const [sources, hub, counts] = await Promise.all([
     prisma.source.findMany({ orderBy: { createdAt: "asc" } }),
-    hubApps(),
     hubUrl(),
     prisma.event.groupBy({ by: ["sourceId"], _count: { _all: true } }),
   ]);
@@ -29,9 +27,8 @@ export default async function Applications() {
       <h1>Applications liées</h1>
       <p className="muted" style={{ margin: 0 }}>
         Quand une application est liée, ses dates (arrosages, tâches…) s'ajoutent à l'agenda et restent à jour.
-        Délier une application retire ses dates de l'agenda.
+        Les liens se choisissent dans Triviae, page « Liens »{hub ? <> : <a href="/liens">ouvrir les liens</a></> : " (Triviae est introuvable depuis l'agenda)"}.
       </p>
-      <LinkApp presets={[...PRESETS]} hubIds={apps.map((a) => a.id).filter((id) => id !== "agenda")} hubFound={!!hub} />
       {sources.length === 0 ? (
         <p className="panel muted">Aucune application liée pour le moment.</p>
       ) : (
