@@ -19,6 +19,8 @@ export type AgendaEvent = {
   href: string; // lien vers l'élément dans l'application d'origine ("" pour un événement de l'agenda)
   sourceId: string | null;
   sourceName: string;
+  slotKey: string; // « chemin|titre » : identifie un élément d'application pour lui donner une heure ("" pour un événement de l'agenda)
+  placed: boolean; // l'heure a été choisie dans l'agenda (pas fournie par l'application)
   recurring: boolean; // série répétée (état « fait » propre à chaque jour)
   repeat: string; // « Tous les lundis, mercredis » ("" si non répété)
   start: string; // jour de création / début de série (date = jour affiché pour une occurrence)
@@ -43,6 +45,8 @@ function toEvent(r: Row): AgendaEvent {
     href: r.source ? `${publicBase(r.source)}${r.path || "/"}` : "",
     sourceId: r.sourceId,
     sourceName: r.source?.name ?? "",
+    slotKey: r.sourceId ? `${r.path}|${r.title}` : "",
+    placed: false,
     recurring: isRecurring(r),
     repeat: repeatLabel(r),
     start: r.date,
@@ -71,6 +75,14 @@ export async function eventsByDay(from: string, to: string): Promise<Map<string,
     },
     include: { source: true },
   });
+  const slotRows = await prisma.slot.findMany({ where: { date: { gte: from, lte: to } } });
+  const slots = new Map(slotRows.map((s) => [`${s.sourceId}|${s.date}|${s.key}`, s.time]));
+  // Un élément d'application sans heure prend l'heure choisie dans l'agenda pour ce jour.
+  const place = (ev: AgendaEvent, d: string): AgendaEvent => {
+    if (!ev.sourceId || ev.time) return ev;
+    const t = slots.get(`${ev.sourceId}|${d}|${ev.slotKey}`);
+    return t ? { ...ev, time: t, placed: true } : ev;
+  };
   const byDay = new Map<string, AgendaEvent[]>();
   const add = (d: string, ev: AgendaEvent) => {
     const list = byDay.get(d) ?? [];
@@ -86,13 +98,13 @@ export async function eventsByDay(from: string, to: string): Promise<Map<string,
     }
     const last = ev.endDate || ev.date;
     for (let d = ev.date < from ? from : ev.date; d <= last && d <= to; d = addDays(d, 1)) {
-      add(d, ev);
+      add(d, place(ev, d));
     }
   }
   for (const list of byDay.values()) {
     list.sort(
       (a, b) =>
-        (a.time || "99:99").localeCompare(b.time || "99:99") ||
+        a.time.localeCompare(b.time) || // sans heure d'abord (« toute la journée »), puis par heure croissante
         a.sourceName.localeCompare(b.sourceName, "fr") ||
         a.title.localeCompare(b.title, "fr"),
     );

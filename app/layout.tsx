@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import NavLinks from "@/components/NavLinks";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,10 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <span className="brand-mark" aria-hidden />
             Agenda
           </Link>
-          <nav>
-            <Link href="/">Calendrier</Link>
-            <Link href="/notifications">Notifications</Link>
-          </nav>
+          <NavLinks />
         </header>
         <main className="wrap">{children}</main>
       </body>

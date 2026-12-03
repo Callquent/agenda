@@ -21,6 +21,7 @@ model Source {
   lastError  String    @default("")
   createdAt  DateTime  @default(now())
   events     Event[]
+  slots      Slot[]
 }
 
 // Dates : texte « YYYY-MM-DD » (pas de fuseau horaire à gérer). sourceId vide = événement créé dans l'agenda.
@@ -46,6 +47,21 @@ model Event {
 
   @@index([date])
   @@index([sourceId, date])
+}
+
+// Heure choisie dans l'agenda pour un élément d'une application liée qui n'a pas d'heure.
+// Les événements des applications sont réimportés à chaque synchronisation : l'heure est donc gardée ici, à part.
+// key = « chemin|titre » de l'élément, date = jour où il est placé.
+model Slot {
+  id       String @id @default(cuid())
+  sourceId String
+  source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  date     String
+  key      String
+  time     String
+
+  @@unique([sourceId, date, key])
+  @@index([date])
 }
 
 // Réglages de l'application (clé -> valeur JSON), ex. « notify » pour les notifications du téléphone.

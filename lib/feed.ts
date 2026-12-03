@@ -1,4 +1,4 @@
-import { isValidDate, ISO_TIME } from "./dates";
+import { isValidDate, normalizeTime } from "./dates";
 
 // Contrat d'une application liée : voir lib/sources.ts (GET /api/agenda?from=&to=).
 // Ce fichier ne dépend ni de la base ni du réseau : il se teste seul.
@@ -35,7 +35,7 @@ export function sanitizeFeed(raw: unknown, from: string, to: string): FeedEvent[
       title,
       date: e.date,
       endDate: end,
-      time: typeof e.time === "string" && ISO_TIME.test(e.time) ? e.time : "",
+      time: normalizeTime(e.time),
       status: STATUSES.find((s) => s === e.status) ?? "todo",
       category: text(e.category, 60),
       // Seuls les chemins internes à l'application sont gardés (jamais d'adresse extérieure).

@@ -5,17 +5,24 @@ import { DEFAULT_COLOR, eventsByDay, type AgendaEvent } from "@/lib/events";
 import { ensureSynced } from "@/lib/sources";
 import AddEvent from "@/components/AddEvent";
 import ManualActions from "@/components/ManualActions";
+import KeyNav from "@/components/KeyNav";
+import WeekHours from "@/components/WeekHours";
+import PlaceTime from "@/components/PlaceTime";
+import PlaceGroup from "@/components/PlaceGroup";
+import { canMove } from "@/lib/place";
 
 export const dynamic = "force-dynamic";
 
 const STATUS_LABEL: Record<string, string> = { done: "Fait", late: "En retard" };
 
-function EventCard({ ev }: { ev: AgendaEvent }) {
+function EventCard({ ev, allDay, day }: { ev: AgendaEvent; allDay?: boolean; day: string }) {
   return (
     <div className={`ev ${ev.status}`} style={{ ["--c" as string]: ev.color }}>
-      <span className="ev-title">{ev.title}</span>
+      <span className="ev-top">
+        {ev.time ? <span className="ev-time">{ev.time}</span> : allDay && <span className="ev-time ev-allday">Journée</span>}
+        <span className="ev-title">{ev.title}</span>
+      </span>
       <span className="ev-meta">
-        {ev.time && <span>{ev.time}</span>}
         {ev.endDate && <span>jusqu'au {formatDay(ev.endDate).toLowerCase()}</span>}
         <span className="tag">{ev.sourceName || "Mon agenda"}</span>
         {ev.repeat && <span>↻ {ev.repeat}</span>}
@@ -23,6 +30,7 @@ function EventCard({ ev }: { ev: AgendaEvent }) {
         {STATUS_LABEL[ev.status] && <span className={`tag ${ev.status === "late" ? "late" : ""}`}>{STATUS_LABEL[ev.status]}</span>}
       </span>
       {ev.notes && <span className="ev-meta">{ev.notes}</span>}
+      {canMove(ev) && <PlaceTime ev={ev} day={day} />}
       {ev.sourceId ? (
         ev.href && (
           <a className="ev-meta" href={ev.href}>
@@ -67,12 +75,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
   const failing = sources.filter((s) => s.enabled && s.lastError);
   const href = (v: Vue, d: string, m?: string) => `/?vue=${v}&jour=${d}${v === "mois" ? `&mois=${m ?? d.slice(0, 7)}` : ""}`;
 
+  const weekEvents = Object.fromEntries(weekDays.map((d) => [d, byDay.get(d) ?? []]));
+  const hrefs = Object.fromEntries(weekDays.map((d) => [d, href("semaine", d)]));
+  // Tâches d'une même application, le même jour, qui peuvent changer d'heure : on propose de les placer ensemble ou séparément.
+  const movableBySource = new Map<string, AgendaEvent[]>();
+  for (const e of dayEvents) if (e.sourceId && canMove(e)) movableBySource.set(e.sourceId, [...(movableBySource.get(e.sourceId) ?? []), e]);
+  const bulk = [...movableBySource.values()].filter((g) => g.length > 1);
+
   const title = vue === "semaine" ? formatWeekRange(weekStart, weekDays[6]) : formatMonth(year, month);
   const prev = vue === "semaine" ? href("semaine", addDays(anchor, -7)) : href("mois", `${shiftMonth(year, month, -1)}-01`);
   const next = vue === "semaine" ? href("semaine", addDays(anchor, 7)) : href("mois", `${shiftMonth(year, month, 1)}-01`);
 
   return (
     <>
+      <KeyNav prev={prev} next={next} today={href(vue, today)} />
       <div className="cal-head">
         <div>
           <h1>{title}</h1>
@@ -100,12 +116,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
       <div className="main">
         <div className="cal-col">
           {vue === "semaine" ? (
-            <div className="weekview">
+            <>
+            <WeekHours days={weekDays} today={today} selected={selected} events={weekEvents} hrefs={hrefs} />
+            <div className="weekview wk-list">
               {weekDays.map((d, i) => {
                 const list = byDay.get(d) ?? [];
-                const cls = ["wday", d === today ? "today" : "", d === selected ? "sel" : "", list.length === 0 ? "empty" : ""].join(" ");
+                const cls = ["wday", d === today ? "today" : "", d === selected ? "sel" : "", list.length === 0 ? "empty" : "", i >= 5 ? "we" : "", d < today ? "past" : ""].join(" ");
                 return (
-                  <Link key={d} href={href("semaine", d)} className={cls} aria-label={formatDay(d)} scroll={false}>
+                  <Link key={d} href={href("semaine", d)} className={cls} aria-label={formatDay(d)} aria-current={d === today ? "date" : undefined} scroll={false}>
                     <span className="whead">
                       <span className="wname">{WEEKDAYS[i]}</span>
                       <span className="wnum">{Number(d.slice(8))}</span>
@@ -114,7 +132,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
                       {list.length === 0 && <span className="wnone">Rien de prévu</span>}
                       {list.map((e) => (
                         <span key={e.id + d} className={`wev ${e.status}`} style={{ ["--c" as string]: e.color }}>
-                          {e.time && <span className="wtime">{e.time}</span>}
+                          {e.time ? <span className="wtime">{e.time}</span> : list.some((x) => x.time) && <span className="wtime">Journée</span>}
                           <span className="wtitle">{e.title}</span>
                         </span>
                       ))}
@@ -123,14 +141,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
                 );
               })}
             </div>
+            </>
           ) : (
             <div className="month">
               <div className="dow">{WEEKDAYS.map((d) => <div key={d}>{d}</div>)}</div>
               {grid.weeks.map((week) => (
                 <div className="week" key={week[0]}>
-                  {week.map((d) => {
+                  {week.map((d, i) => {
                     const list = byDay.get(d) ?? [];
-                    const cls = ["cell", d.startsWith(key) ? "" : "off", d === today ? "today" : "", d === selected ? "sel" : ""].join(" ");
+                    const cls = ["cell", d.startsWith(key) ? "" : "off", d === today ? "today" : "", d === selected ? "sel" : "", i >= 5 ? "we" : ""].join(" ");
                     return (
                       <Link key={d} href={href("mois", d, key)} className={cls} aria-label={formatDay(d)} scroll={false}>
                         <span className="num">{Number(d.slice(8))}</span>
@@ -155,6 +174,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
             {sources.filter((s) => s.enabled).map((s) => (
               <span key={s.id}><i className="dot" style={{ ["--c" as string]: s.color }} /> {s.name}</span>
             ))}
+            <span className="kbd-hint"><kbd>←</kbd> <kbd>→</kbd> naviguer · <kbd>T</kbd> aujourd'hui</span>
           </div>
         </div>
 
@@ -170,7 +190,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
             </div>
             <AddEvent date={selected} />
           </div>
-          {dayEvents.length === 0 ? <p className="muted empty-note">Journée libre.</p> : dayEvents.map((e) => <EventCard key={e.id} ev={e} />)}
+          {bulk.map((g) => <PlaceGroup key={g[0].sourceId} name={g[0].sourceName} items={g} day={selected} />)}
+          {dayEvents.length === 0 ? <p className="muted empty-note">Journée libre.</p> : dayEvents.map((e) => <EventCard key={e.id} ev={e} day={selected} allDay={dayEvents.some((x) => x.time)} />)}
           {sources.length === 0 && (
             <p className="panel muted">
               Liez vos applications (plantes, tâches ménagères…) dans Triviae, page « Liens », pour voir leurs dates ici. <a href="/liens">Ouvrir les liens</a>

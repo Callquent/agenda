@@ -2,6 +2,20 @@
 
 export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const ISO_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Ramène « 9:00 », « 9h », « 9h30 », « 09:00:00 » ou « 2026-12-02T09:30:00 » à « HH:MM » ("" si illisible). */
+export function normalizeTime(v: unknown): string {
+  if (typeof v !== "string") return "";
+  let s = v.trim().toLowerCase();
+  const iso = s.match(/^\d{4}-\d{2}-\d{2}[t ](\d{2}:\d{2})/);
+  if (iso) s = iso[1];
+  const m = s.match(/^(\d{1,2})\s*(?::|h)\s*(\d{2})?(?::\d{2}(?:\.\d+)?)?$/);
+  if (!m) return "";
+  const h = Number(m[1]);
+  const min = Number(m[2] ?? 0);
+  if (h > 23 || min > 59) return "";
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 export const MONTHS = [
