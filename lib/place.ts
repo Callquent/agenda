@@ -14,3 +14,9 @@ export function spreadTimes(start: string, n: number, together: boolean): string
   const [h, m] = start.split(":").map(Number);
   return Array.from({ length: n }, (_, i) => `${String(together ? h : Math.min(23, h + i)).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
 }
+
+/** Plages de la journée : matin 8h–12h, midi 12h–14h, après-midi 14h–20h, le reste « hors journée ». */
+export type Part = "am" | "noon" | "pm" | "nt";
+export const partOfHour = (h: number): Part => (h < 8 || h >= 20 ? "nt" : h < 12 ? "am" : h < 14 ? "noon" : "pm");
+/** Classe CSS de la plage d'une heure « HH:MM » ("" si pas d'heure). */
+export const partClass = (time: string) => (time ? `p-${partOfHour(Number(time.slice(0, 2)))}` : "");

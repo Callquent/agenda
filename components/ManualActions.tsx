@@ -5,19 +5,18 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import type { AgendaEvent } from "@/lib/events";
 import EventForm from "./EventForm";
+import Modal from "./Modal";
 
 export default function ManualActions({ ev }: { ev: AgendaEvent }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
-  const done = ev.status === "done";
 
-  async function run(method: "PATCH" | "DELETE") {
-    if (method === "DELETE" && !confirm(ev.recurring ? "Supprimer toute la série (tous les jours) ?" : "Supprimer cet événement ?")) return;
+  async function remove() {
+    if (!confirm(ev.recurring ? "Supprimer toute la série (tous les jours) ?" : "Supprimer cet événement ?")) return;
     setBusy(true);
     try {
-      // Série répétée : « fait » se coche pour le jour affiché seulement.
-      await api(`/api/events/${ev.id}`, method, method === "PATCH" ? (ev.recurring ? { toggleDone: ev.date } : { status: done ? "todo" : "done" }) : undefined);
+      await api(`/api/events/${ev.id}`, "DELETE");
       router.refresh();
     } catch (e) {
       alert(e instanceof Error ? e.message : "Erreur");
@@ -29,17 +28,18 @@ export default function ManualActions({ ev }: { ev: AgendaEvent }) {
   return (
     <>
       <span className="row">
-        <button className="btn quiet small" disabled={busy} onClick={() => run("PATCH")}>
-          {done ? "Rouvrir" : "Fait"}
-        </button>
-        <button className="btn quiet small" disabled={busy} onClick={() => setEditing((v) => !v)}>
+        <button className="btn quiet small" onClick={() => setEditing(true)}>
           Modifier
         </button>
-        <button className="btn danger small" disabled={busy} onClick={() => run("DELETE")}>
+        <button className="btn danger small" disabled={busy} onClick={remove}>
           {ev.recurring ? "Supprimer la série" : "Supprimer"}
         </button>
       </span>
-      {editing && <EventForm date={ev.date} initial={ev} onClose={() => setEditing(false)} />}
+      {editing && (
+        <Modal title="Modifier l'événement" onClose={() => setEditing(false)}>
+          <EventForm date={ev.date} initial={ev} onClose={() => setEditing(false)} />
+        </Modal>
+      )}
     </>
   );
 }

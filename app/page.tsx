@@ -9,7 +9,8 @@ import KeyNav from "@/components/KeyNav";
 import WeekHours from "@/components/WeekHours";
 import PlaceTime from "@/components/PlaceTime";
 import PlaceGroup from "@/components/PlaceGroup";
-import { canMove } from "@/lib/place";
+import { canMove, partClass } from "@/lib/place";
+import DoneCheck from "@/components/DoneCheck";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,8 @@ function EventCard({ ev, allDay, day }: { ev: AgendaEvent; allDay?: boolean; day
   return (
     <div className={`ev ${ev.status}`} style={{ ["--c" as string]: ev.color }}>
       <span className="ev-top">
-        {ev.time ? <span className="ev-time">{ev.time}</span> : allDay && <span className="ev-time ev-allday">Journée</span>}
+        {!ev.sourceId && <DoneCheck ev={ev} />}
+        {ev.time ? <span className={`ev-time ${partClass(ev.time)}`}>{ev.time}</span> : allDay && <span className="ev-time ev-allday">Journée</span>}
         <span className="ev-title">{ev.title}</span>
       </span>
       <span className="ev-meta">
@@ -132,7 +134,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
                       {list.length === 0 && <span className="wnone">Rien de prévu</span>}
                       {list.map((e) => (
                         <span key={e.id + d} className={`wev ${e.status}`} style={{ ["--c" as string]: e.color }}>
-                          {e.time ? <span className="wtime">{e.time}</span> : list.some((x) => x.time) && <span className="wtime">Journée</span>}
+                          {e.time ? <span className={`wtime ${partClass(e.time)}`}>{e.time}</span> : list.some((x) => x.time) && <span className="wtime">Journée</span>}
                           <span className="wtitle">{e.title}</span>
                         </span>
                       ))}
@@ -155,7 +157,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
                         <span className="num">{Number(d.slice(8))}</span>
                         <span className="pills">
                           {list.slice(0, 3).map((e) => (
-                            <span key={e.id + d} className={`pill ${e.status}`} style={{ ["--c" as string]: e.color }}>{e.title}</span>
+                            <span key={e.id + d} className={`pill ${e.status}`} style={{ ["--c" as string]: e.color }}>{e.time && <b className={`pt ${partClass(e.time)}`}>{e.time}</b>}{e.title}</span>
                           ))}
                           {list.length > 3 && <span className="more">+{list.length - 3}</span>}
                         </span>

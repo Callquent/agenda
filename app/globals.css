@@ -209,12 +209,20 @@ kbd { font: inherit; font-size: .75rem; padding: 0 5px; border: 1px solid var(--
 .hg-head { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; text-decoration: none; border-left: 1px solid var(--line); }
 .hg-label { padding: 6px 8px 0; font-size: .74rem; color: var(--muted); text-align: right; white-space: nowrap; border-top: 1px solid var(--line); }
 .hg-cell { min-width: 0; min-height: 46px; padding: 3px; display: grid; gap: 3px; align-content: start; text-decoration: none; border-top: 1px solid var(--line); border-left: 1px solid var(--line); transition: background .12s; }
-.hg-cell:hover, .hg-head:hover { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
-.hg-cell.we, .hg-head.we { background: var(--we); }
-.hg-cell.past, .hg-head.past { background: var(--off); }
-.hg-cell.today, .hg-head.today { background: var(--today); }
-.hg-cell.sel, .hg-head.sel { background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
-.hg-cell.today.sel, .hg-head.today.sel { background: color-mix(in srgb, var(--accent) 16%, var(--today)); }
+.hg-head { background: var(--panel); }
+.hg-head:hover { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+.hg-head.we { background: var(--we); }
+.hg-head.past { background: var(--off); }
+.hg-head.today { background: var(--today); }
+.hg-head.sel { background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.hg-head.today.sel { background: color-mix(in srgb, var(--accent) 16%, var(--today)); }
+/* Fond = couleur de la plage de la journée (--band) ; l'état du jour s'y superpose (--ov) */
+.hg-cell { background-color: var(--band, var(--panel)); background-image: linear-gradient(var(--ov, transparent), var(--ov, transparent)); }
+.hg-cell.we { --ov: rgba(128, 128, 128, .07); }
+.hg-cell.past { --ov: color-mix(in srgb, var(--off) 60%, transparent); }
+.hg-cell.today { --ov: color-mix(in srgb, var(--accent) 10%, transparent); }
+.hg-cell.sel { --ov: color-mix(in srgb, var(--accent) 14%, transparent); }
+.hg-cell:hover { --ov: color-mix(in srgb, var(--accent) 20%, transparent); }
 .hg-cell:focus-visible, .hg-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Placer les tâches : glisser-déposer, groupes par application, choix de l'heure */
@@ -232,3 +240,78 @@ kbd { font: inherit; font-size: .75rem; padding: 0 5px; border: 1px solid var(--
 .place select { width: auto; padding: 4px 8px; }
 .place-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin-bottom: 8px; border: 1px dashed var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 5%, var(--panel)); font-size: .88rem; }
 .place-group select { width: auto; padding: 4px 8px; }
+
+/* ===== Plages de la journée : matin 8h–12h, midi 12h–14h, après-midi 14h–20h ===== */
+:root {
+  --line-strong: color-mix(in srgb, var(--ink) 16%, var(--line));
+  --am: #a35f00; --am-bg: #fff6df;
+  --noon: #17794f; --noon-bg: #e8f6ee;
+  --pm: #3f55d1; --pm-bg: #ecefff;
+  --nt: #5d6478; --nt-bg: #f2f3f7;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --am: #f2b441; --am-bg: #2a2415; --noon: #4cc38a; --noon-bg: #13291f; --pm: #9aaeff; --pm-bg: #18213a; --nt: #a3aabf; --nt-bg: #1b1e27; }
+}
+.p-am { --band: var(--am-bg); --band-fg: var(--am); }
+.p-noon { --band: var(--noon-bg); --band-fg: var(--noon); }
+.p-pm { --band: var(--pm-bg); --band-fg: var(--pm); }
+.p-nt { --band: var(--nt-bg); --band-fg: var(--nt); }
+.wtime:is(.p-am, .p-noon, .p-pm, .p-nt), .ev-time:is(.p-am, .p-noon, .p-pm, .p-nt), .pt {
+  opacity: 1; color: var(--band-fg); background: color-mix(in srgb, var(--band-fg) 16%, transparent); border-radius: 5px; padding: 0 6px; font-weight: 700; justify-self: start;
+}
+.pt { display: none; margin-right: 4px; padding: 0 4px; font-size: .68rem; font-style: normal; }
+@media (min-width: 720px) { .pt { display: inline-block; } }
+.wtop { display: flex; align-items: center; gap: 6px; }
+
+/* Semaine par heures : bordures, étiquettes colorées, titres */
+.hgrid { border-color: var(--line-strong); }
+.hg-corner { background: var(--panel); border-bottom: 2px solid var(--line-strong); }
+.hg-head { gap: 4px; padding: 10px 4px 8px; border-left-color: var(--line-strong); border-bottom: 2px solid var(--line-strong); }
+.hg-head.today { border-bottom-color: var(--accent); }
+.hg-head .wname { font-weight: 700; letter-spacing: .08em; font-size: .72rem; }
+.hg-head .wnum { font-size: 1.3rem; min-width: 36px; height: 36px; }
+.hg-label { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; background: var(--band, var(--panel)); color: var(--band-fg, var(--muted)); font-weight: 600; border-left: 4px solid var(--band-fg, var(--line-strong)); border-top-color: var(--line-strong); }
+.hg-label small { font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.hg-cell { border-top-color: var(--line-strong); border-left-color: var(--line-strong); }
+.hg-label.start, .hg-cell.start { border-top: 2px solid color-mix(in srgb, var(--band-fg) 60%, var(--line)); }
+
+/* Mois : bordures, entêtes de jours, aujourd'hui */
+.month { border-color: var(--line-strong); box-shadow: var(--shadow); }
+.dow div { padding: 8px 4px; background: var(--off); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; border-bottom: 2px solid var(--line-strong); }
+.dow div:nth-child(n+6) { color: var(--accent); }
+.cell { border-right-color: var(--line-strong); border-bottom-color: var(--line-strong); }
+.cell.today { box-shadow: inset 0 3px 0 var(--accent); }
+.cell.off .num { opacity: .55; }
+.num { font-size: .9rem; font-weight: 700; }
+.week:last-child .cell { border-bottom: 0; }
+
+/* Semaine (liste mobile) */
+.wday { border-color: var(--line-strong); border-top: 3px solid var(--line-strong); }
+.wday.today { border-top-color: var(--accent); }
+
+/* Titres */
+.cal-head h1 { font-size: 1.85rem; font-weight: 800; }
+.cal-head .muted { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: var(--off); font-size: .78rem; font-weight: 600; }
+.day-head h2 { font-size: 1.25rem; font-weight: 700; }
+.day-head h2::first-letter { text-transform: uppercase; }
+
+/* Case à cocher « fait » */
+.chk { appearance: none; -webkit-appearance: none; flex: none; align-self: center; display: inline-grid; place-content: center; width: 22px; height: 22px; margin: 0; padding: 0; border: 2px solid var(--line-strong); border-radius: 7px; background: var(--panel); cursor: pointer; transition: background .12s, border-color .12s; }
+.chk:hover:not(:disabled) { border-color: var(--ok); }
+.chk:checked { background: var(--ok); border-color: var(--ok); }
+.chk:checked::after { content: ""; width: 10px; height: 5px; margin-top: -2px; border: solid #fff; border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+.chk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chk:disabled { opacity: .6; cursor: default; }
+.wev .chk { width: 16px; height: 16px; border-radius: 5px; border-width: 1.5px; }
+.wev .chk:checked::after { width: 7px; height: 3.5px; margin-top: -1px; border-width: 0 0 2px 2px; }
+@media (pointer: coarse) { .ev .chk { width: 28px; height: 28px; } .ev .chk:checked::after { width: 13px; height: 6px; } }
+
+/* Popup */
+.modal { border: 1px solid var(--line-strong); border-radius: 16px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); background: var(--panel); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .3); overflow: auto; }
+.modal::backdrop { background: rgba(10, 14, 25, .5); backdrop-filter: blur(2px); }
+.modal[open] { animation: pop .14s ease-out; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.modal-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.modal-body { padding: 16px 18px 18px; }
+.modal .panel { border: 0; box-shadow: none; padding: 0; background: transparent; }
+body:has(dialog[open]) { overflow: hidden; }

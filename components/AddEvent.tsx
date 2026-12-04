@@ -2,15 +2,20 @@
 
 import { useState } from "react";
 import EventForm from "./EventForm";
+import Modal from "./Modal";
 
 export default function AddEvent({ date }: { date: string }) {
   const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
+  return (
+    <>
       <button className="btn small" onClick={() => setOpen(true)}>
         + Ajouter
       </button>
-    );
-  }
-  return <EventForm date={date} onClose={() => setOpen(false)} />;
+      {open && (
+        <Modal title="Nouvel événement" onClose={() => setOpen(false)}>
+          <EventForm date={date} onClose={() => setOpen(false)} />
+        </Modal>
+      )}
+    </>
+  );
 }

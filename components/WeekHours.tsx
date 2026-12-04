@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Fragment, useRef, useState, type DragEvent } from "react";
 import { formatDay, WEEKDAYS } from "@/lib/dates";
 import { setTimes } from "@/lib/client";
-import { canMove } from "@/lib/place";
+import { canMove, partClass, partOfHour } from "@/lib/place";
+import DoneCheck from "./DoneCheck";
 import type { AgendaEvent } from "@/lib/events";
 
 type Props = { days: string[]; today: string; selected: string; events: Record<string, AgendaEvent[]>; hrefs: Record<string, string> };
@@ -89,10 +90,20 @@ export default function WeekHours({ days, today, selected, events, hrefs }: Prop
       onDragEnd={end}
       title={canMove(e) ? "Glisser sur une heure pour la changer" : e.recurring ? "Série répétée : l'heure se change dans « Modifier »" : "Heure fixée par l'application"}
     >
-      {e.time && <span className="wtime">{e.time}</span>}
+      {(e.time || !e.sourceId) && (
+        <span className="wtop">
+          {!e.sourceId && <DoneCheck ev={e} />}
+          {e.time && <span className={`wtime ${partClass(e.time)}`}>{e.time}</span>}
+        </span>
+      )}
       <span className="wtitle">{e.title}</span>
     </span>
   );
+
+  // Première ligne de chaque plage (matin, midi, après-midi) : elle porte le nom de la plage et un trait plus marqué.
+  const first = (h: number) => h === h0 || partOfHour(h) !== partOfHour(h - 1);
+  const caption = (h: number) => ({ am: "Matin", noon: "Midi", pm: "Après-midi", nt: h < 8 ? "Tôt" : "Soir" })[partOfHour(h)];
+  const band = (h: number | "all") => (h === "all" ? "" : `p-${partOfHour(h)} ${first(h) ? "start" : ""}`);
 
   const cell = (d: string, i: number, hour: number | "all") => {
     const list = (events[d] ?? []).filter((e) => (hour === "all" ? !e.time : e.time && hourOf(e.time) === hour));
@@ -100,7 +111,7 @@ export default function WeekHours({ days, today, selected, events, hrefs }: Prop
     return (
       <div
         key={d}
-        className={`hg-cell ${cls(d, i)} ${over === id ? "drop" : ""}`}
+        className={`hg-cell ${cls(d, i)} ${band(hour)} ${over === id ? "drop" : ""}`}
         aria-label={`${formatDay(d)}, ${hour === "all" ? "journée" : `${hour}h`}`}
         onClick={() => router.push(hrefs[d], { scroll: false })}
         onDragOver={(e) => {
@@ -144,11 +155,14 @@ export default function WeekHours({ days, today, selected, events, hrefs }: Prop
             <span className="wnum">{Number(d.slice(8))}</span>
           </Link>
         ))}
-        <div className="hg-label">Journée</div>
+        <div className="hg-label all">Journée</div>
         {days.map((d, i) => cell(d, i, "all"))}
         {hours.map((h) => (
           <Fragment key={h}>
-            <div className="hg-label">{h}h–{h + 1}h</div>
+            <div className={`hg-label ${band(h)}`}>
+              {first(h) && <small>{caption(h)}</small>}
+              <span>{h}h–{h + 1}h</span>
+            </div>
             {days.map((d, i) => cell(d, i, h))}
           </Fragment>
         ))}
