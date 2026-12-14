@@ -46,14 +46,9 @@ Les notifications du jour tiennent compte des événements répétés.
 - Ce qui vient d'une autre application est revalidé champ par champ ; seuls les liens internes (`/chemin`) sont conservés.
 - Les événements importés se modifient **dans leur application** ; ceux créés dans l'agenda se modifient dans l'agenda.
 
-## Notifications du téléphone (sans application)
-Page **Notifications** : une fois par jour, à l'heure choisie, l'agenda envoie la liste des tâches du jour (à faire et en retard)
-sous forme de **notification du navigateur** (Web Push). Rien n'est envoyé si la journée est vide.
-- Une fois par téléphone : **HTTPS** est nécessaire. « Triviae » le propose déjà : installer son certificat
-  (page « Copie sur le téléphone », ouverte depuis le téléphone), puis ouvrir `https://<adresse du PC>:<port>/apps/agenda/notifications`
-  et toucher « Activer les notifications ici ». Sur iPhone : iOS 16.4 minimum et agenda ajouté à l'écran d'accueil.
-- Un minuteur interne (`instrumentation.ts` > `lib/scheduler.ts`) vérifie chaque minute ; si le PC était éteint à l'heure prévue,
-  l'envoi part dès qu'il est rallumé, le même jour. « Triviae » doit donc être lancé (option « Démarrer avec l'ordinateur »).
-- Le message passe par le service de notification du navigateur (Google, Mozilla, Apple, Microsoft), chiffré : le PC doit avoir internet.
-- Les clés du serveur (VAPID) sont créées au premier usage et conservées dans la base ; `VAPID_SUBJECT` (mailto:…) est facultatif.
-- Appareils : liste et retrait sur la même page ; un appareil désabonné par son navigateur est retiré automatiquement.
+## Notifications du téléphone
+Les notifications ne se règlent plus dans l'agenda mais **dans Triviae** (Réglages > Notifications), pour toutes les applications à la fois.
+- L'agenda propose simplement `GET /api/digest` : la liste des tâches du jour (à faire et en retard), ou `{}` si la journée est vide.
+- Triviae choisit l'heure d'envoi, les appareils et envoie la notification ; si le PC était éteint à l'heure prévue, l'envoi part dès qu'il est rallumé.
+- Une seule fois par téléphone : ouvrir la page **Notifications** de Triviae (en https) et toucher « Activer ».
+- Les anciens appareils de l'agenda ne sont pas repris : il faut les réactiver une fois dans Triviae. L'ancienne heure d'envoi est reprise automatiquement.

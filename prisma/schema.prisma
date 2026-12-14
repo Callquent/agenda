@@ -64,13 +64,14 @@ model Slot {
   @@index([date])
 }
 
-// Réglages de l'application (clé -> valeur JSON), ex. « notify » pour les notifications du téléphone.
+// Réglages de l'application (clé -> valeur JSON), ex. « notify » (ancien réglage des notifications, repris par Triviae).
 model Setting {
   key   String @id
   value String @default("")
 }
 
-// Appareils (téléphone, ordinateur…) qui reçoivent les notifications du jour. L'adresse « endpoint » est celle du
+// OBSOLÈTE : les appareils sont désormais gérés par Triviae. Table conservée pour ne rien perdre en mettant à jour la base.
+// Appareils (téléphone, ordinateur…) qui recevaient les notifications du jour. L'adresse « endpoint » est celle du
 // service de notification du navigateur (Google, Mozilla, Apple…) : elle ne sert qu'à lui envoyer les messages.
 model PushSub {
   id        String   @id @default(cuid())
