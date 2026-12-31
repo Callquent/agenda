@@ -5,3 +5,6 @@ node_modules
 *.db-journal
 next-env.d.ts
 tsconfig.tsbuildinfo
+*.tsbuildinfo
+src/generated/
+data/
