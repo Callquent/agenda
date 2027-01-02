@@ -57,7 +57,7 @@ export async function syncLinksFromHub(force = false): Promise<void> {
         provider: String(l.provider),
         name: String(l.name ?? l.provider).slice(0, 80),
         path: String(l.path),
-        color: typeof l.color === "string" && /^#[0-9a-fA-F]{6}$/.test(l.color) ? l.color : "#3b82f6",
+        color: typeof l.color === "string" && /^#[0-9a-fA-F]{6}$/.test(l.color) ? l.color : "#307fd1",
       }));
   } catch {
     return;

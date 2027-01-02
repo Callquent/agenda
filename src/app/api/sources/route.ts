@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (!name) return bad("Le nom est obligatoire.");
   if (appId && !/^[a-z0-9][a-z0-9-]*$/.test(appId)) return bad("Identifiant invalide (minuscules, chiffres et tirets).");
   if (!appId && !/^https?:\/\/[^\s]+$/.test(customUrl)) return bad("Indiquez l'identifiant de l'application ou son adresse complète (http://…).");
-  const color = typeof b.color === "string" && COLOR.test(b.color) ? b.color : "#3b82f6";
+  const color = typeof b.color === "string" && COLOR.test(b.color) ? b.color : "#307fd1";
 
   const duplicate = await prisma.source.findFirst({ where: appId ? { appId } : { customUrl } });
   if (duplicate) return bad("Cette application est déjà liée à l'agenda.", 409);

@@ -4,7 +4,7 @@ import { addDays } from "@/lib/dates";
 import { publicBase } from "./sources";
 import { isRecurring, occurrences, repeatLabel } from "@/lib/recur";
 
-export const DEFAULT_COLOR = "#3b82f6";
+export const DEFAULT_COLOR = "#307fd1";
 
 export type AgendaEvent = {
   id: string;
